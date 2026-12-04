@@ -8,6 +8,7 @@
 
   const STORAGE_KEY = 'volunteerconnect_state_v1';
   const PUBLIC_SIGNUP_ROLES = ['volunteer', 'donor', 'beneficiary'];
+  const STAFF_SIGNIN_ROLES = ['super_admin', 'organization', 'auditor', 'warehouse'];
 
   /* ========================================================================
      1. Seed Data & Role Definitions
@@ -581,6 +582,7 @@
   let supabaseProfileUser = null;
   let authSessionChecked = !(window.sb && window.sb.auth);
   let authFeedback = null; // { type: 'error' | 'info' | 'success', message: string } | null
+  let staffAuthFeedback = null;
   let prefillLoginEmail = '';
   let liveEvents = [];
   let liveApplications = [];
@@ -1111,7 +1113,14 @@
     const meta = (authUser && authUser.user_metadata) || {};
     const row = profileRow || {};
     const fb = fallbackProfile || {};
-    const role = normalizeProfileRole(row.role || fb.role || meta.role || 'volunteer');
+    const metadataRole = normalizeProfileRole(meta.role);
+    const role = row.role
+      ? normalizeProfileRole(row.role)
+      : fb.role
+      ? normalizeProfileRole(fb.role)
+      : PUBLIC_SIGNUP_ROLES.includes(metadataRole)
+      ? metadataRole
+      : 'volunteer';
     const fullName =
       row.full_name || fb.full_name || meta.full_name || meta.name || authUser.email || 'Member';
     const email = row.email || fb.email || authUser.email || '';
@@ -1157,10 +1166,9 @@
       supabaseProfileUser = null;
       return null;
     }
-    const profileUser = await loadProfileFromSupabase(
-      session.user,
-      options.fallbackProfile || null
-    );
+    const profileUser = options.profileRow
+      ? buildNormalizedSupabaseUser(session.user, options.profileRow, options.fallbackProfile)
+      : await loadProfileFromSupabase(session.user, options.fallbackProfile || null);
     supabaseProfileUser = profileUser;
     if (hasSupabaseData()) {
       await Promise.all([
@@ -1403,7 +1411,7 @@
     if (hash.startsWith('event-detail/')) {
       return { name: 'event-detail', id: decodeURIComponent(hash.slice('event-detail/'.length)) };
     }
-    const valid = ['opportunities', 'campaigns', 'hubs', 'about', 'auth', 'portal'];
+    const valid = ['opportunities', 'campaigns', 'hubs', 'about', 'auth', 'staff', 'portal'];
     if (valid.includes(hash)) return { name: hash };
     return { name: 'home' };
   }
@@ -1535,6 +1543,10 @@
       case 'auth':
         main.innerHTML = renderAuthPage();
         attachAuthListeners();
+        break;
+      case 'staff':
+        main.innerHTML = renderStaffPage();
+        attachStaffAuthListeners();
         break;
       case 'portal':
         main.innerHTML = renderPortalPage();
@@ -2935,17 +2947,17 @@
     `;
   }
 
-  function renderAuthFeedbackHTML() {
-    if (!authFeedback || !authFeedback.message) return '';
+  function renderAuthFeedbackHTML(feedback = authFeedback) {
+    if (!feedback || !feedback.message) return '';
     const styles =
-      authFeedback.type === 'error'
+      feedback.type === 'error'
         ? 'background:var(--status-rejected-bg);color:var(--status-rejected-fg);border:1px solid #FECACA;'
-        : authFeedback.type === 'success'
+        : feedback.type === 'success'
         ? 'background:var(--status-approved-bg);color:var(--status-approved-fg);border:1px solid var(--emerald-border);'
         : 'background:var(--status-pending-bg);color:var(--status-pending-fg);border:1px solid var(--amber-border);';
     return `
       <div id="auth-feedback" role="alert" style="${styles}border-radius:var(--radius-sm);padding:11px 14px;font-size:0.88rem;font-weight:500;margin-bottom:16px;">
-        ${escapeHTML(authFeedback.message)}
+        ${escapeHTML(feedback.message)}
       </div>
     `;
   }
@@ -3029,9 +3041,161 @@
             `
             }
           </div>
+          <p class="small-note" style="text-align:center;margin-top:16px;">
+            Staff member? <a href="#staff" data-route="staff">Admin &amp; Moderator sign in</a>
+          </p>
         </div>
       </section>
     `;
+  }
+
+  function renderStaffPage() {
+    const useSupabase = hasSupabaseAuth();
+
+    return `
+      <section class="page-banner">
+        <div class="container">
+          <span class="eyebrow">Restricted Account Access</span>
+          <h1 class="page-title">Admin &amp; Moderator Sign In</h1>
+          <p class="page-lead">
+            Staff access is verified against your authorized role in public.profiles. Visitor accounts cannot enter staff workspaces.
+          </p>
+        </div>
+      </section>
+
+      <section class="section-tight">
+        <div class="container auth-layout">
+          <div class="card card-pad">
+            <h2 style="font-size:1.35rem;margin-bottom:18px;">Staff Portal</h2>
+            ${renderAuthFeedbackHTML(staffAuthFeedback)}
+            ${
+              useSupabase
+                ? ''
+                : `<p class="small-note" role="status" style="margin-bottom:16px;">Staff authentication is unavailable. Please try again later.</p>`
+            }
+            <form id="staff-login-form" class="form-stack">
+              <div class="field-group">
+                <label class="field-label" for="staff-login-email">Staff Email Address</label>
+                <input type="email" id="staff-login-email" class="input" required autocomplete="username" placeholder="staff@example.org" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="staff-login-password">Password</label>
+                <input type="password" id="staff-login-password" class="input" required autocomplete="current-password" placeholder="Enter your password" />
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg" id="staff-login-submit-btn" ${useSupabase ? '' : 'disabled'}>Sign In to Staff Portal</button>
+            </form>
+            <p class="small-note" style="margin-top:16px;">
+              Staff roles are assigned separately. Need a visitor account? <a href="#auth" data-route="auth">Public sign in or create an account</a>.
+            </p>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  async function denyStaffAccess(message) {
+    staffAuthFeedback = { type: 'error', message };
+    supabaseProfileUser = null;
+    portalTab = null;
+    state.currentUserId = null;
+    saveState();
+
+    try {
+      const { error } = await window.sb.auth.signOut();
+      if (error) {
+        staffAuthFeedback.message += ` Sign out also failed: ${formatAuthError(error)}`;
+      }
+    } catch (err) {
+      staffAuthFeedback.message += ` Sign out also failed: ${formatAuthError(err)}`;
+    }
+
+    renderApp();
+  }
+
+  function attachStaffAuthListeners() {
+    const staffLoginForm = document.getElementById('staff-login-form');
+    if (!staffLoginForm) return;
+
+    staffLoginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('staff-login-email').value.trim();
+      const password = document.getElementById('staff-login-password').value;
+      if (!hasSupabaseAuth()) {
+        staffAuthFeedback = {
+          type: 'error',
+          message: 'Staff authentication is unavailable. Please try again later.'
+        };
+        renderApp();
+        return;
+      }
+
+      const btn = document.getElementById('staff-login-submit-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Verifying Staff Access...';
+      }
+      staffAuthFeedback = null;
+
+      try {
+        const { data, error } = await window.sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          staffAuthFeedback = { type: 'error', message: formatAuthError(error) };
+          renderApp();
+          return;
+        }
+
+        if (!data || !data.session || !data.session.user) {
+          staffAuthFeedback = {
+            type: 'error',
+            message: 'Supabase did not return an authenticated session. Please try again.'
+          };
+          renderApp();
+          return;
+        }
+
+        const profileQuery = window.sb
+          .from('profiles')
+          .select('id, full_name, email, phone, role')
+          .eq('id', data.session.user.id);
+        const { data: profile, error: profileError } =
+          typeof profileQuery.maybeSingle === 'function'
+            ? await profileQuery.maybeSingle()
+            : await profileQuery.single();
+
+        if (profileError) {
+          await denyStaffAccess(
+            `Staff access could not be verified from public.profiles: ${profileError.message}`
+          );
+          return;
+        }
+        if (!profile) {
+          await denyStaffAccess('No public.profiles role was found for this account. Staff access is denied.');
+          return;
+        }
+
+        const role = normalizeProfileRole(profile.role);
+        if (!STAFF_SIGNIN_ROLES.includes(role)) {
+          await denyStaffAccess(
+            'This account does not have an authorized staff role. Use the public visitor sign-in instead.'
+          );
+          return;
+        }
+
+        state.currentUserId = null;
+        saveState();
+        await applySupabaseSession(data.session, { profileRow: profile, skipRender: true });
+        portalTab = null;
+        staffAuthFeedback = null;
+        showToast('Staff Sign In', `Access verified for ${ROLE_META[role].label}.`);
+        navigate('portal');
+      } catch (err) {
+        staffAuthFeedback = {
+          type: 'error',
+          message: `Staff sign in failed: ${formatAuthError(err)}`
+        };
+        renderApp();
+      }
+    });
   }
 
   function attachAuthListeners() {
