@@ -583,6 +583,19 @@
   let authSessionChecked = !(window.sb && window.sb.auth);
   let authFeedback = null; // { type: 'error' | 'info' | 'success', message: string } | null
   let staffAuthFeedback = null;
+  const initialAuthCallbackParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  let passwordRecoveryMode =
+    initialAuthCallbackParams.get('type') === 'recovery' ||
+    initialAuthCallbackParams.has('error_code');
+  let passwordRecoverySessionAvailable = false;
+  let passwordRecoveryFeedback = initialAuthCallbackParams.has('error_code')
+    ? {
+        type: 'error',
+        message:
+          initialAuthCallbackParams.get('error_description') ||
+          'This recovery link is invalid or expired. Request a fresh reset email.'
+      }
+    : null;
   let prefillLoginEmail = '';
   let liveEvents = [];
   let liveApplications = [];
@@ -1194,6 +1207,7 @@
       if (error) {
         console.error('[VolunteerConnect] Failed to restore Supabase session:', error.message);
       } else if (data && data.session && data.session.user) {
+        passwordRecoverySessionAvailable = passwordRecoveryMode;
         await applySupabaseSession(data.session, { skipRender: true });
       }
       await Promise.all([
@@ -1209,8 +1223,16 @@
 
     if (typeof window.sb.auth.onAuthStateChange === 'function') {
       window.sb.auth.onAuthStateChange(async (event, session) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          passwordRecoveryMode = true;
+          passwordRecoverySessionAvailable = true;
+          passwordRecoveryFeedback = null;
+          renderApp();
+          return;
+        }
         if (event === 'SIGNED_OUT' || !session || !session.user) {
           supabaseProfileUser = null;
+          passwordRecoverySessionAvailable = false;
           await Promise.all([
             loadSupabaseEventsData({ skipRender: true }),
             loadSupabaseCivicData({ skipRender: true })
@@ -1518,6 +1540,12 @@
 
     const main = document.getElementById('main-content');
     if (!main) return;
+
+    if (passwordRecoveryMode) {
+      main.innerHTML = renderPasswordRecoveryPage();
+      attachPasswordRecoveryListeners();
+      return;
+    }
 
     switch (currentRoute.name) {
       case 'home':
@@ -3084,9 +3112,56 @@
               </div>
               <button type="submit" class="btn btn-primary btn-lg" id="staff-login-submit-btn" ${useSupabase ? '' : 'disabled'}>Sign In to Staff Portal</button>
             </form>
+            <button type="button" class="btn btn-ghost btn-sm" id="staff-password-reset-btn" ${useSupabase ? '' : 'disabled'}>Send password reset email</button>
             <p class="small-note" style="margin-top:16px;">
               Staff roles are assigned separately. Need a visitor account? <a href="#auth" data-route="auth">Public sign in or create an account</a>.
             </p>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderPasswordRecoveryPage() {
+    const canUpdatePassword =
+      hasSupabaseAuth() && authSessionChecked && passwordRecoverySessionAvailable;
+
+    return `
+      <section class="page-banner">
+        <div class="container">
+          <span class="eyebrow">Account Recovery</span>
+          <h1 class="page-title">Set a New Password</h1>
+          <p class="page-lead">Choose a new password for your VolunteerConnect staff account.</p>
+        </div>
+      </section>
+
+      <section class="section-tight">
+        <div class="container auth-layout">
+          <div class="card card-pad">
+            <h2 style="font-size:1.35rem;margin-bottom:18px;">Update Password</h2>
+            ${renderAuthFeedbackHTML(passwordRecoveryFeedback)}
+            ${
+              canUpdatePassword
+                ? `
+                  <form id="password-recovery-form" class="form-stack">
+                    <div class="field-group">
+                      <label class="field-label" for="recovery-password">New Password</label>
+                      <input type="password" id="recovery-password" class="input" required minlength="6" autocomplete="new-password" placeholder="Enter a new password (min 6 characters)" />
+                    </div>
+                    <div class="field-group">
+                      <label class="field-label" for="recovery-password-confirm">Confirm New Password</label>
+                      <input type="password" id="recovery-password-confirm" class="input" required minlength="6" autocomplete="new-password" placeholder="Confirm your new password" />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg" id="password-recovery-submit-btn">Update Password</button>
+                  </form>
+                `
+                : `
+                  <p class="small-note" role="status">
+                    This recovery link is invalid or expired. Return to staff sign-in and request a fresh password reset email.
+                  </p>
+                  <button type="button" class="btn btn-primary" id="password-recovery-return-btn">Return to Staff Sign In</button>
+                `
+            }
           </div>
         </div>
       </section>
@@ -3114,9 +3189,7 @@
 
   function attachStaffAuthListeners() {
     const staffLoginForm = document.getElementById('staff-login-form');
-    if (!staffLoginForm) return;
-
-    staffLoginForm.addEventListener('submit', async (e) => {
+    if (staffLoginForm) staffLoginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = document.getElementById('staff-login-email').value.trim();
       const password = document.getElementById('staff-login-password').value;
@@ -3193,6 +3266,108 @@
           type: 'error',
           message: `Staff sign in failed: ${formatAuthError(err)}`
         };
+        renderApp();
+      }
+    });
+
+    const resetButton = document.getElementById('staff-password-reset-btn');
+    if (resetButton) resetButton.addEventListener('click', async () => {
+      const emailInput = document.getElementById('staff-login-email');
+      if (!emailInput || !emailInput.reportValidity()) return;
+
+      const email = emailInput.value.trim();
+      resetButton.disabled = true;
+      resetButton.textContent = 'Sending...';
+      staffAuthFeedback = null;
+
+      try {
+        const redirectTo =
+          window.location.protocol === 'http:' || window.location.protocol === 'https:'
+            ? `${window.location.origin}${window.location.pathname}#staff`
+            : undefined;
+        const { error } = await window.sb.auth.resetPasswordForEmail(
+          email,
+          redirectTo ? { redirectTo } : undefined
+        );
+        if (error) {
+          staffAuthFeedback = { type: 'error', message: formatAuthError(error) };
+        } else {
+          staffAuthFeedback = {
+            type: 'success',
+            message: 'If an account exists for this email, a password reset link will be sent.'
+          };
+        }
+      } catch (err) {
+        staffAuthFeedback = { type: 'error', message: formatAuthError(err) };
+      }
+
+      renderApp();
+    });
+  }
+
+  function attachPasswordRecoveryListeners() {
+    const returnButton = document.getElementById('password-recovery-return-btn');
+    if (returnButton) {
+      returnButton.addEventListener('click', () => {
+        passwordRecoveryMode = false;
+        passwordRecoverySessionAvailable = false;
+        passwordRecoveryFeedback = null;
+        navigate('staff');
+      });
+    }
+
+    const form = document.getElementById('password-recovery-form');
+    if (!form) return;
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const password = document.getElementById('recovery-password').value;
+      const confirmPassword = document.getElementById('recovery-password-confirm').value;
+      if (password !== confirmPassword) {
+        passwordRecoveryFeedback = {
+          type: 'error',
+          message: 'The passwords do not match. Please try again.'
+        };
+        renderApp();
+        return;
+      }
+
+      const button = document.getElementById('password-recovery-submit-btn');
+      if (button) {
+        button.disabled = true;
+        button.textContent = 'Updating Password...';
+      }
+
+      try {
+        const { error } = await window.sb.auth.updateUser({ password });
+        if (error) {
+          passwordRecoveryFeedback = { type: 'error', message: formatAuthError(error) };
+          renderApp();
+          return;
+        }
+
+        passwordRecoveryMode = false;
+        passwordRecoverySessionAvailable = false;
+        passwordRecoveryFeedback = null;
+        staffAuthFeedback = {
+          type: 'success',
+          message: 'Password updated. Sign in to the staff portal with your new password.'
+        };
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${window.location.search}#staff`
+        );
+        const { error: signOutError } = await window.sb.auth.signOut();
+        if (signOutError) {
+          staffAuthFeedback = {
+            type: 'error',
+            message: `Password updated, but the recovery session could not be signed out: ${formatAuthError(signOutError)}`
+          };
+        }
+        renderApp();
+      } catch (err) {
+        passwordRecoveryFeedback = { type: 'error', message: formatAuthError(err) };
         renderApp();
       }
     });
