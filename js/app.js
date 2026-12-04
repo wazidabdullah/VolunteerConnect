@@ -7,6 +7,7 @@
   'use strict';
 
   const STORAGE_KEY = 'volunteerconnect_state_v1';
+  const PUBLIC_SIGNUP_ROLES = ['volunteer', 'donor', 'beneficiary'];
 
   /* ========================================================================
      1. Seed Data & Role Definitions
@@ -1208,9 +1209,7 @@
   }
 
   function getCurrentUser() {
-    if (supabaseProfileUser) return supabaseProfileUser;
-    if (!state.currentUserId) return null;
-    return state.users.find((u) => u.id === state.currentUserId) || null;
+    return supabaseProfileUser;
   }
 
   /* ========================================================================
@@ -1450,7 +1449,7 @@
             <span class="user-chip-role">${escapeHTML(roleInfo.badge)}</span>
           </span>
         </div>
-        <button type="button" class="btn btn-outline btn-sm" data-action="switch-role-nav">Switch Role</button>
+        <button type="button" class="btn btn-outline btn-sm" data-action="switch-role-nav">Account</button>
         <button type="button" class="btn btn-ghost btn-sm" data-action="logout">Sign Out</button>
       `;
       if (headerActions) headerActions.innerHTML = chipHTML;
@@ -1489,7 +1488,7 @@
         }
         return;
       }
-      showToast('Sign in required', 'Choose a demo role or log in to access your Portal.', 'amber');
+      showToast('Sign In Required', 'Please sign in to access your Portal.', 'amber');
       currentRoute = { name: 'auth' };
       window.location.hash = '#auth';
     }
@@ -2917,9 +2916,9 @@
           <div class="card card-pad" style="margin-top:32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px;">
             <div>
               <h2 style="font-size:1.55rem;margin-bottom:6px;">Test Every Stakeholder Perspective</h2>
-              <p class="pillar-text">Use our instant one-click Role Switcher to experience Volunteer, Organization, Super Admin, Beneficiary, Auditor, Warehouse Manager, and Donor workflows.</p>
+              <p class="pillar-text">Sign in to access your account. Public accounts are available for volunteers, donors, and beneficiaries; organization and oversight access is assigned separately.</p>
             </div>
-            <a href="#auth" class="btn btn-primary btn-lg" data-route="auth">Open Role Switcher</a>
+            <a href="#auth" class="btn btn-primary btn-lg" data-route="auth">Get Started</a>
           </div>
         </div>
       </section>
@@ -2941,27 +2940,17 @@
     `;
   }
 
-  /* ---------- AUTH & ONE-CLICK ROLE SWITCHER ---------- */
+  /* ---------- AUTHENTICATION ---------- */
   function renderAuthPage() {
-    const currentUser = getCurrentUser();
     const useSupabase = hasSupabaseAuth();
-    const demoAccounts = [
-      { role: 'volunteer', userId: 'u-vol-1' },
-      { role: 'organization', userId: 'u-org-1' },
-      { role: 'super_admin', userId: 'u-admin-1' },
-      { role: 'beneficiary', userId: 'u-ben-1' },
-      { role: 'auditor', userId: 'u-aud-1' },
-      { role: 'warehouse', userId: 'u-wh-1' },
-      { role: 'donor', userId: 'u-don-1' }
-    ];
 
     return `
       <section class="page-banner">
         <div class="container">
-          <span class="eyebrow">Account &amp; Role Access</span>
-          <h1 class="page-title">Get Started or Switch Stakeholder Role</h1>
+          <span class="eyebrow">Account Access</span>
+          <h1 class="page-title">Sign In or Create an Account</h1>
           <p class="page-lead">
-            Sign in, create a new Volunteer, Organization, Beneficiary, or Donor account, or use the one-click Demo Role Switcher to test any workflow immediately.
+            Sign in to your VolunteerConnect account or create an account as a volunteer, donor, or beneficiary.
           </p>
         </div>
       </section>
@@ -2975,6 +2964,11 @@
             </div>
 
             ${renderAuthFeedbackHTML()}
+            ${
+              useSupabase
+                ? ''
+                : `<p class="small-note" role="status" style="margin-bottom:16px;">Account authentication is currently unavailable. Please try again later.</p>`
+            }
 
             ${
               authMode === 'login'
@@ -2982,30 +2976,14 @@
               <form id="login-form" class="form-stack">
                 <div class="field-group">
                   <label class="field-label" for="login-email">Email Address</label>
-                  <input type="email" id="login-email" class="input" required placeholder="maya@volunteerconnect.org" value="${escapeHTML(prefillLoginEmail)}" />
-                </div>
-                <div class="field-group">
-                  <label class="field-label" for="login-role">Account Role</label>
-                  <select id="login-role" class="select">
-                    <option value="volunteer">Volunteer</option>
-                    <option value="organization">Organization</option>
-                    <option value="beneficiary">Beneficiary</option>
-                    <option value="donor">Donor</option>
-                    <option value="super_admin">Super Admin</option>
-                    <option value="auditor">Auditor</option>
-                    <option value="warehouse">Warehouse Manager</option>
-                  </select>
+                  <input type="email" id="login-email" class="input" required placeholder="you@example.org" value="${escapeHTML(prefillLoginEmail)}" />
                 </div>
                 <div class="field-group">
                   <label class="field-label" for="login-password">Password</label>
-                  <input type="password" id="login-password" class="input" required placeholder="${useSupabase ? 'Enter your password' : 'demo'}" value="${useSupabase ? '' : 'demo'}" />
-                  <span class="small-note">${
-                    useSupabase
-                      ? 'Sign in with your Supabase account credentials, or click any demo role on the right.'
-                      : 'Pre-seeded accounts use password <code>demo</code>, or click any demo role on the right.'
-                  }</span>
+                  <input type="password" id="login-password" class="input" required placeholder="Enter your password" />
+                  <span class="small-note">Use the email address and password associated with your account.</span>
                 </div>
-                <button type="submit" class="btn btn-primary btn-lg" id="login-submit-btn">Sign In</button>
+                <button type="submit" class="btn btn-primary btn-lg" id="login-submit-btn" ${useSupabase ? '' : 'disabled'}>Sign In</button>
               </form>
             `
                 : `
@@ -3014,18 +2992,13 @@
                   <label class="field-label" for="signup-role">Join As</label>
                   <select id="signup-role" class="select" required>
                     <option value="volunteer">Volunteer</option>
-                    <option value="organization">Organization</option>
-                    <option value="beneficiary">Beneficiary</option>
                     <option value="donor">Donor</option>
+                    <option value="beneficiary">Beneficiary</option>
                   </select>
                 </div>
                 <div class="field-group">
                   <label class="field-label" for="signup-name">Full Name</label>
                   <input type="text" id="signup-name" class="input" required placeholder="Alex Rivera" />
-                </div>
-                <div class="field-group hidden" id="signup-org-wrap">
-                  <label class="field-label" for="signup-org">Organization Name</label>
-                  <input type="text" id="signup-org" class="input" placeholder="e.g., Westside Mutual Aid" />
                 </div>
                 <div class="form-row-2">
                   <div class="field-group">
@@ -3039,40 +3012,12 @@
                 </div>
                 <div class="field-group">
                   <label class="field-label" for="signup-password">Password</label>
-                  <input type="password" id="signup-password" class="input" required minlength="${useSupabase ? '6' : '4'}" placeholder="Create a password${useSupabase ? ' (min 6 characters)' : ''}" />
+                  <input type="password" id="signup-password" class="input" required minlength="6" placeholder="Create a password (min 6 characters)" />
                 </div>
-                <button type="submit" class="btn btn-primary btn-lg" id="signup-submit-btn">Create Account &amp; Enter Portal</button>
+                <button type="submit" class="btn btn-primary btn-lg" id="signup-submit-btn" ${useSupabase ? '' : 'disabled'}>Create Account</button>
               </form>
             `
             }
-          </div>
-
-          <div class="card card-pad">
-            <span class="eyebrow eyebrow-amber" style="margin-bottom:10px;">Instant Demo Access</span>
-            <h2 style="font-size:1.45rem;margin-bottom:6px;">One-Click Role Switcher</h2>
-            <p class="small-note" style="margin-bottom:18px;">
-              Jump directly into any stakeholder account with realistic pre-seeded data to test every workflow.
-            </p>
-
-            <div class="role-switcher-grid">
-              ${demoAccounts
-                .map(({ role, userId }) => {
-                  const u = state.users.find((x) => x.id === userId);
-                  const meta = ROLE_META[role];
-                  const isCurrent = currentUser && currentUser.id === userId;
-                  return `
-                    <button type="button" class="role-demo-btn ${isCurrent ? 'current' : ''}" data-demo-login="${escapeHTML(userId)}">
-                      <span class="role-demo-title">
-                        <span>${escapeHTML(meta.label)}</span>
-                        ${isCurrent ? '<span class="badge badge-approved">Active</span>' : '<span style="font-size:0.75rem;color:var(--emerald);">Switch &rarr;</span>'}
-                      </span>
-                      <span style="font-size:0.79rem;font-weight:600;color:var(--amber-dark);">${escapeHTML(u ? u.name : '')}</span>
-                      <span class="role-demo-desc">${escapeHTML(meta.desc)}</span>
-                    </button>
-                  `;
-                })
-                .join('')}
-            </div>
           </div>
         </div>
       </section>
@@ -3093,257 +3038,188 @@
       loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = document.getElementById('login-email').value.trim();
-        const role = document.getElementById('login-role').value;
         const password = document.getElementById('login-password').value;
+        if (!hasSupabaseAuth()) {
+          authFeedback = {
+            type: 'error',
+            message: 'Account authentication is unavailable. Please try again later.'
+          };
+          showToast('Sign In Unavailable', authFeedback.message, 'error');
+          renderApp();
+          return;
+        }
 
-        if (hasSupabaseAuth()) {
-          const btn = document.getElementById('login-submit-btn');
-          if (btn) {
-            btn.disabled = true;
-            btn.textContent = 'Signing In...';
-          }
-          authFeedback = null;
+        const btn = document.getElementById('login-submit-btn');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Signing In...';
+        }
+        authFeedback = null;
 
-          try {
-            const { data, error } = await window.sb.auth.signInWithPassword({
-              email,
-              password
-            });
+        try {
+          const { data, error } = await window.sb.auth.signInWithPassword({
+            email,
+            password
+          });
 
-            if (error) {
-              const msg = formatAuthError(error);
-              authFeedback = { type: 'error', message: msg };
-              showToast('Sign In Failed', msg, 'error');
-              renderApp();
-              return;
-            }
-
-            if (data && data.session) {
-              prefillLoginEmail = '';
-              authFeedback = null;
-              state.currentUserId = null;
-              saveState();
-              const profileUser = await applySupabaseSession(data.session, { skipRender: true });
-              portalTab = null;
-              const roleLabel =
-                profileUser && ROLE_META[profileUser.role]
-                  ? ROLE_META[profileUser.role].label
-                  : 'Member';
-              showToast(
-                'Signed In',
-                `Welcome back, ${profileUser ? profileUser.name : email} (${roleLabel}).`
-              );
-              navigate('portal');
-              return;
-            }
-          } catch (err) {
-            const msg = formatAuthError(err);
+          if (error) {
+            const msg = formatAuthError(error);
             authFeedback = { type: 'error', message: msg };
-            showToast('Sign In Error', msg, 'error');
+            showToast('Sign In Failed', msg, 'error');
             renderApp();
             return;
           }
-        }
 
-        // localStorage fallback when window.sb is unavailable
-        const emailLower = email.toLowerCase();
-        let match = state.users.find(
-          (u) => u.email.toLowerCase() === emailLower && u.role === role
-        );
-        if (!match) {
-          match = state.users.find((u) => u.email.toLowerCase() === emailLower);
-        }
-        if (!match) {
-          authFeedback = {
-            type: 'error',
-            message: 'Account not found. Use an existing email or pick a one-click demo role.'
-          };
-          showToast('Account Not Found', 'Use an existing email or pick a one-click demo role.', 'error');
+          if (!data || !data.session) {
+            authFeedback = {
+              type: 'error',
+              message: 'Supabase did not return an authenticated session. Please try again.'
+            };
+            showToast('Sign In Failed', authFeedback.message, 'error');
+            renderApp();
+            return;
+          }
+
+          prefillLoginEmail = '';
+          authFeedback = null;
+          state.currentUserId = null;
+          saveState();
+          const profileUser = await applySupabaseSession(data.session, { skipRender: true });
+          portalTab = null;
+          const roleLabel =
+            profileUser && ROLE_META[profileUser.role]
+              ? ROLE_META[profileUser.role].label
+              : 'Member';
+          showToast(
+            'Signed In',
+            `Welcome back, ${profileUser ? profileUser.name : email} (${roleLabel}).`
+          );
+          navigate('portal');
+        } catch (err) {
+          const msg = formatAuthError(err);
+          authFeedback = { type: 'error', message: msg };
+          showToast('Sign In Error', msg, 'error');
           renderApp();
-          return;
         }
-        if (match.password && match.password !== password) {
-          authFeedback = {
-            type: 'error',
-            message: 'Incorrect password. Pre-seeded demo accounts use password "demo".'
-          };
-          showToast('Incorrect Password', 'Pre-seeded demo accounts use password "demo".', 'error');
-          renderApp();
-          return;
-        }
-        authFeedback = null;
-        state.currentUserId = match.id;
-        saveState();
-        portalTab = null;
-        showToast('Signed In', `Welcome back, ${match.name} (${ROLE_META[match.role].label}).`);
-        navigate('portal');
       });
     }
 
     const signupRole = document.getElementById('signup-role');
-    const orgWrap = document.getElementById('signup-org-wrap');
-    const orgInput = document.getElementById('signup-org');
-    if (signupRole && orgWrap) {
-      signupRole.addEventListener('change', () => {
-        const isOrg = signupRole.value === 'organization';
-        orgWrap.classList.toggle('hidden', !isOrg);
-        if (orgInput) orgInput.required = isOrg;
-      });
-    }
-
     const signupForm = document.getElementById('signup-form');
     if (signupForm) {
       signupForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const role = signupRole.value;
+        const requestedRole = signupRole.value;
+        const role = PUBLIC_SIGNUP_ROLES.includes(requestedRole) ? requestedRole : 'volunteer';
+        if (role !== requestedRole) {
+          signupRole.value = role;
+          showToast('Role Restricted', 'New accounts are limited to public member roles.', 'amber');
+        }
         const name = document.getElementById('signup-name').value.trim();
-        const orgName = orgInput ? orgInput.value.trim() : '';
         const email = document.getElementById('signup-email').value.trim();
         const phone = document.getElementById('signup-phone').value.trim();
         const password = document.getElementById('signup-password').value;
 
-        if (hasSupabaseAuth()) {
-          const btn = document.getElementById('signup-submit-btn');
-          if (btn) {
-            btn.disabled = true;
-            btn.textContent = 'Creating Account...';
-          }
-          authFeedback = null;
-
-          try {
-            const { data, error } = await window.sb.auth.signUp({
-              email,
-              password,
-              options: {
-                data: {
-                  full_name: name,
-                  phone,
-                  role,
-                  ...(orgName ? { org_name: orgName } : {})
-                }
-              }
-            });
-
-            if (error) {
-              const msg = formatAuthError(error);
-              authFeedback = { type: 'error', message: msg };
-              showToast('Sign Up Failed', msg, 'error');
-              renderApp();
-              return;
-            }
-
-            const profilePayload = {
-              id: data && data.user ? data.user.id : null,
-              full_name: name,
-              email,
-              phone,
-              role
-            };
-
-            if (data && data.session && data.user) {
-              // Ensure profile row exists in public.profiles (trigger creates it, upsert fallback if needed)
-              const profileQuery = window.sb
-                .from('profiles')
-                .select('id, full_name, email, phone, role')
-                .eq('id', data.user.id);
-              const { data: existingProfile, error: profileReadErr } =
-                typeof profileQuery.maybeSingle === 'function'
-                  ? await profileQuery.maybeSingle()
-                  : await profileQuery.single();
-
-              if (profileReadErr || !existingProfile) {
-                const { error: upsertErr } = await window.sb
-                  .from('profiles')
-                  .upsert(profilePayload, { onConflict: 'id' });
-                if (upsertErr) {
-                  console.warn('[VolunteerConnect] Profile upsert fallback:', upsertErr.message);
-                }
-              }
-
-              state.currentUserId = null;
-              saveState();
-              await applySupabaseSession(data.session, {
-                fallbackProfile: { ...profilePayload, org_name: orgName },
-                skipRender: true
-              });
-              portalTab = null;
-              authFeedback = null;
-              showToast('Account Created', `Signed in as ${name} (${ROLE_META[role].label}).`);
-              navigate('portal');
-              return;
-            }
-
-            // Email confirmation required by Supabase Auth settings
-            prefillLoginEmail = email;
-            authMode = 'login';
-            authFeedback = {
-              type: 'info',
-              message: `Account created for ${email}! Please check your inbox and confirm your email address before signing in.`
-            };
-            showToast(
-              'Confirm Your Email',
-              'Verification email sent. Confirm your email before logging in.',
-              'amber'
-            );
-            renderApp();
-            return;
-          } catch (err) {
-            const msg = formatAuthError(err);
-            authFeedback = { type: 'error', message: msg };
-            showToast('Sign Up Error', msg, 'error');
-            renderApp();
-            return;
-          }
-        }
-
-        // localStorage fallback when window.sb is unavailable
-        if (state.users.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
+        if (!hasSupabaseAuth()) {
           authFeedback = {
             type: 'error',
-            message: 'Email already registered. Please sign in or use a different email.'
+            message: 'Account authentication is unavailable. Please try again later.'
           };
-          showToast('Email Already Registered', 'Please sign in or use a different email address.', 'error');
+          showToast('Sign Up Unavailable', authFeedback.message, 'error');
           renderApp();
           return;
         }
 
-        const newUser = {
-          id: `u-custom-${state.nextIds.user++}`,
-          name,
-          email,
-          password,
-          role,
-          orgName: role === 'organization' ? orgName || name : '',
-          phone
-        };
-        state.users.push(newUser);
-        state.currentUserId = newUser.id;
-        saveState();
-        portalTab = null;
+        const btn = document.getElementById('signup-submit-btn');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Creating Account...';
+        }
         authFeedback = null;
-        showToast('Account Created', `Signed in as ${name} (${ROLE_META[role].label}).`);
-        navigate('portal');
+
+        try {
+          const { data, error } = await window.sb.auth.signUp({
+            email,
+            password,
+            options: {
+              data: {
+                full_name: name,
+                phone,
+                role
+              }
+            }
+          });
+
+          if (error) {
+            const msg = formatAuthError(error);
+            authFeedback = { type: 'error', message: msg };
+            showToast('Sign Up Failed', msg, 'error');
+            renderApp();
+            return;
+          }
+
+          const profilePayload = {
+            id: data && data.user ? data.user.id : null,
+            full_name: name,
+            email,
+            phone,
+            role
+          };
+
+          if (data && data.session && data.user) {
+            // Ensure profile row exists in public.profiles (trigger creates it, upsert fallback if needed)
+            const profileQuery = window.sb
+              .from('profiles')
+              .select('id, full_name, email, phone, role')
+              .eq('id', data.user.id);
+            const { data: existingProfile, error: profileReadErr } =
+              typeof profileQuery.maybeSingle === 'function'
+                ? await profileQuery.maybeSingle()
+                : await profileQuery.single();
+
+            if (profileReadErr || !existingProfile) {
+              const { error: upsertErr } = await window.sb
+                .from('profiles')
+                .upsert(profilePayload, { onConflict: 'id' });
+              if (upsertErr) {
+                console.warn('[VolunteerConnect] Profile upsert fallback:', upsertErr.message);
+              }
+            }
+
+            state.currentUserId = null;
+            saveState();
+            await applySupabaseSession(data.session, {
+              fallbackProfile: profilePayload,
+              skipRender: true
+            });
+            portalTab = null;
+            authFeedback = null;
+            showToast('Account Created', `Signed in as ${name} (${ROLE_META[role].label}).`);
+            navigate('portal');
+            return;
+          }
+
+          // Email confirmation required by Supabase Auth settings
+          prefillLoginEmail = email;
+          authMode = 'login';
+          authFeedback = {
+            type: 'info',
+            message: `Account created for ${email}! Please check your inbox and confirm your email address before signing in.`
+          };
+          showToast(
+            'Confirm Your Email',
+            'Verification email sent. Confirm your email before logging in.',
+            'amber'
+          );
+          renderApp();
+        } catch (err) {
+          const msg = formatAuthError(err);
+          authFeedback = { type: 'error', message: msg };
+          showToast('Sign Up Error', msg, 'error');
+          renderApp();
+        }
       });
     }
-  }
-
-  async function loginAsDemoUser(userId) {
-    const user = state.users.find((u) => u.id === userId);
-    if (!user) return;
-    if (hasSupabaseAuth() && supabaseProfileUser) {
-      try {
-        await window.sb.auth.signOut();
-      } catch (err) {
-        console.warn('[VolunteerConnect] Supabase signOut before demo switch:', err);
-      }
-      supabaseProfileUser = null;
-    }
-    authFeedback = null;
-    state.currentUserId = user.id;
-    saveState();
-    portalTab = null;
-    showToast('Role Switched', `Now signed in as ${user.name} (${ROLE_META[user.role].label}).`);
-    navigate('portal');
   }
 
   /* ========================================================================
@@ -3444,7 +3320,7 @@
                 ? `<a href="#campaigns" class="btn btn-primary" data-route="campaigns">Explore Aid Campaigns</a>`
                 : ''
             }
-            <a href="#auth" class="btn btn-outline" data-route="auth">Switch Role</a>
+            <a href="#auth" class="btn btn-outline" data-route="auth">Account</a>
           </div>
         </div>
       </section>
@@ -4540,22 +4416,6 @@
     if (routeEl) {
       e.preventDefault();
       navigate(routeEl.dataset.route, routeEl.dataset.id || null);
-      return;
-    }
-
-    // Footer demo links
-    const footerDemo = e.target.closest('[data-demo-role]');
-    if (footerDemo) {
-      e.preventDefault();
-      const targetUser = state.users.find((u) => u.role === footerDemo.dataset.demoRole);
-      if (targetUser) loginAsDemoUser(targetUser.id);
-      return;
-    }
-
-    // One-click demo buttons on Auth page
-    const demoBtn = e.target.closest('[data-demo-login]');
-    if (demoBtn) {
-      loginAsDemoUser(demoBtn.dataset.demoLogin);
       return;
     }
 

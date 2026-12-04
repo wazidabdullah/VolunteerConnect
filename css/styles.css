@@ -1206,13 +1206,14 @@ ul {
 }
 
 /* ==========================================================================
-   Auth & One-Click Role Switcher
+   Account Authentication
    ========================================================================== */
 .auth-layout {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 680px);
   gap: 32px;
   align-items: start;
+  justify-content: center;
 }
 
 .auth-tabs {
@@ -1240,53 +1241,6 @@ ul {
   background: var(--surface-white);
   color: var(--emerald);
   box-shadow: var(--shadow-xs);
-}
-
-.role-switcher-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.role-demo-btn {
-  text-align: left;
-  padding: 14px 15px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-white);
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  transition: border-color 0.2s ease, transform 0.18s var(--ease-out), box-shadow 0.2s ease, background-color 0.2s ease;
-}
-
-.role-demo-btn:hover {
-  border-color: var(--emerald);
-  background: var(--emerald-soft);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-sm);
-}
-
-.role-demo-btn.current {
-  border-color: var(--emerald);
-  background: var(--emerald-soft);
-  box-shadow: 0 0 0 2px rgba(15, 81, 50, 0.15);
-}
-
-.role-demo-title {
-  font-weight: 700;
-  font-size: 0.94rem;
-  color: var(--ink-primary);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.role-demo-desc {
-  font-size: 0.78rem;
-  color: var(--ink-secondary);
-  line-height: 1.35;
 }
 
 /* ==========================================================================
@@ -1851,7 +1805,6 @@ ul {
   .cards-grid-3,
   .cards-grid-2,
   .filter-grid,
-  .role-switcher-grid,
   .form-row-2,
   .footer-grid,
   .stats-row {
