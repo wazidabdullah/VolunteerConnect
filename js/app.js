@@ -622,10 +622,9 @@
   }
 
   function shouldUseSupabaseEvents() {
-    if (!usingSupabaseEvents) return false;
     const user = getCurrentUser();
-    if (user && !user.isSupabase) return false;
-    return true;
+    if (user && user.isSupabase) return true;
+    return usingSupabaseEvents;
   }
 
   function getEventsList() {
@@ -723,7 +722,7 @@
 
       if (approvedErr) {
         console.warn(
-          '[VolunteerConnect] Failed to load public.events from Supabase; falling back to localStorage:',
+          '[VolunteerConnect] Failed to load public.events from Supabase:',
           approvedErr.message
         );
         usingSupabaseEvents = false;
@@ -824,7 +823,7 @@
       usingSupabaseEvents = true;
       return true;
     } catch (err) {
-      console.warn('[VolunteerConnect] Supabase events load error; using localStorage fallback:', err);
+      console.warn('[VolunteerConnect] Supabase events load error:', err);
       usingSupabaseEvents = false;
       return false;
     } finally {
