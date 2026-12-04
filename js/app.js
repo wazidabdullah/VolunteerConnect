@@ -3283,7 +3283,7 @@
       try {
         const redirectTo =
           window.location.protocol === 'http:' || window.location.protocol === 'https:'
-            ? `${window.location.origin}${window.location.pathname}#staff`
+            ? `${window.location.origin}${window.location.pathname}`
             : undefined;
         const { error } = await window.sb.auth.resetPasswordForEmail(
           email,
