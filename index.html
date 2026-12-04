@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VolunteerConnect — Civic Action, Aid &amp; Supply Coordination</title>
+  <meta name="description" content="VolunteerConnect unites volunteers, community organizations, verified financial aid campaigns, and supply drop-off hubs in one transparent civic platform." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Sticky Translucent Navigation Bar -->
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="#home" class="brand" data-route="home" aria-label="VolunteerConnect Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="32" height="32" rx="9" fill="#0F5132"/>
+            <path d="M9.5 16.5C9.5 12.91 12.41 10 16 10C19.59 10 22.5 12.91 22.5 16.5" stroke="#FAF9F6" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M16 22.5L11.5 17.5C10.7 16.6 11.35 15.2 12.55 15.2H19.45C20.65 15.2 21.3 16.6 20.5 17.5L16 22.5Z" fill="#D97706"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">VolunteerConnect</span>
+          <span class="brand-tag">Civic Exchange</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" id="main-nav" aria-label="Primary Navigation">
+        <ul class="nav-list" id="nav-list">
+          <li><a href="#home" class="nav-link" data-route="home">Home</a></li>
+          <li><a href="#opportunities" class="nav-link" data-route="opportunities">Opportunities</a></li>
+          <li><a href="#campaigns" class="nav-link" data-route="campaigns">Aid Campaigns</a></li>
+          <li><a href="#hubs" class="nav-link" data-route="hubs">Drop-Off Hubs</a></li>
+          <li><a href="#about" class="nav-link" data-route="about">About</a></li>
+          <li id="nav-portal-item" class="hidden">
+            <a href="#portal" class="nav-link nav-link-portal" data-route="portal">Portal</a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="header-actions" id="header-actions">
+        <!-- Populated dynamically based on auth state -->
+      </div>
+
+      <button
+        type="button"
+        class="mobile-menu-btn"
+        id="mobile-menu-btn"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="mobile-drawer"
+      >
+        <span class="hamburger-lines" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-drawer hidden" id="mobile-drawer" aria-hidden="true">
+      <div class="container mobile-drawer-inner">
+        <ul class="mobile-nav-list">
+          <li><a href="#home" class="mobile-nav-link" data-route="home">Home</a></li>
+          <li><a href="#opportunities" class="mobile-nav-link" data-route="opportunities">Opportunities</a></li>
+          <li><a href="#campaigns" class="mobile-nav-link" data-route="campaigns">Aid Campaigns</a></li>
+          <li><a href="#hubs" class="mobile-nav-link" data-route="hubs">Drop-Off Hubs</a></li>
+          <li><a href="#about" class="mobile-nav-link" data-route="about">About</a></li>
+          <li id="mobile-portal-item" class="hidden">
+            <a href="#portal" class="mobile-nav-link" data-route="portal">Portal</a>
+          </li>
+        </ul>
+        <div class="mobile-drawer-actions" id="mobile-drawer-actions"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Single-Page App Viewport -->
+  <main id="main-content" class="main-content" tabindex="-1">
+    <!-- Rendered dynamically by js/app.js -->
+  </main>
+
+  <!-- Editorial Footer -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a href="#home" class="brand footer-brand-link" data-route="home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="32" height="32" rx="9" fill="#0F5132"/>
+              <path d="M9.5 16.5C9.5 12.91 12.41 10 16 10C19.59 10 22.5 12.91 22.5 16.5" stroke="#FAF9F6" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M16 22.5L11.5 17.5C10.7 16.6 11.35 15.2 12.55 15.2H19.45C20.65 15.2 21.3 16.6 20.5 17.5L16 22.5Z" fill="#D97706"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">VolunteerConnect</span>
+            <span class="brand-tag">Verified Civic Infrastructure</span>
+          </span>
+        </a>
+        <p class="footer-summary">
+          An editorial civic platform uniting vetted volunteer shifts, audited neighborhood aid campaigns, and transparent supply drop-off hubs.
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h3 class="footer-heading">Explore</h3>
+        <ul class="footer-links">
+          <li><a href="#home" data-route="home">Home</a></li>
+          <li><a href="#opportunities" data-route="opportunities">Opportunities</a></li>
+          <li><a href="#campaigns" data-route="campaigns">Aid Campaigns</a></li>
+          <li><a href="#hubs" data-route="hubs">Drop-Off Hubs</a></li>
+          <li><a href="#about" data-route="about">About &amp; Governance</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3 class="footer-heading">Stakeholders</h3>
+        <ul class="footer-links">
+          <li><a href="#auth" data-route="auth">Get Started / Login</a></li>
+          <li><a href="#auth" data-demo-role="volunteer">Volunteer Demo</a></li>
+          <li><a href="#auth" data-demo-role="organization">Organization Demo</a></li>
+          <li><a href="#auth" data-demo-role="auditor">Auditor &amp; Verification</a></li>
+          <li><a href="#auth" data-demo-role="warehouse">Warehouse Hub Ops</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3 class="footer-heading">Sandbox Controls</h3>
+        <p class="footer-note">
+          Data uses Supabase when connected, with <code>localStorage</code> as an offline fallback. Reset anytime to restore the pre-seeded civic dataset.
+        </p>
+        <button type="button" class="btn btn-outline btn-sm" id="reset-demo-btn">
+          Reset Demo Data
+        </button>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <p>&copy; 2026 VolunteerConnect Civic Platform. Crafted with vanilla HTML5, CSS3 &amp; ES6+.</p>
+      <p class="footer-badges">
+        <span class="trust-pill">Super Admin Vetted Events</span>
+        <span class="trust-pill">Auditor Verified Aid</span>
+        <span class="trust-pill">Live Shift Capacity</span>
+      </p>
+    </div>
+  </footer>
+
+  <!-- Accessible Modal Dialog Container -->
+  <div class="modal-backdrop hidden" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog" id="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title">Dialog</h2>
+        <button type="button" class="modal-close" id="modal-close-btn" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
