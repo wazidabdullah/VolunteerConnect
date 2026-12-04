@@ -627,6 +627,16 @@
     return usingSupabaseEvents;
   }
 
+  function ensureSupabaseEventsAvailable() {
+    if (hasSupabaseData()) return true;
+    showToast(
+      'Event Service Unavailable',
+      'Supabase is unavailable. No event changes were saved locally.',
+      'error'
+    );
+    return false;
+  }
+
   function getEventsList() {
     return shouldUseSupabaseEvents() ? liveEvents : state.events;
   }
@@ -2148,7 +2158,8 @@
       const submitBtn = form.querySelector('button[type="submit"]');
       let appId = '';
 
-      if (shouldUseSupabaseEvents() && hasSupabaseData()) {
+      if (shouldUseSupabaseEvents()) {
+        if (!ensureSupabaseEventsAvailable()) return;
         if (submitBtn) {
           submitBtn.disabled = true;
           submitBtn.textContent = 'Submitting Application...';
@@ -3819,7 +3830,8 @@
       const about = document.getElementById('ce-about').value.trim();
       const requirements = reqs.length ? reqs : ['Age 16+'];
 
-      if (shouldUseSupabaseEvents() && hasSupabaseData() && user.isSupabase) {
+      if (user && user.isSupabase) {
+        if (!ensureSupabaseEventsAvailable()) return;
         try {
           const { data: evRow, error: evErr } = await window.sb
             .from('events')
@@ -4468,7 +4480,8 @@
       const app = getApplicationsList().find((a) => String(a.id) === String(appId));
       if (app && (app.status === 'pending' || app.status === 'accepted')) {
         const wasAccepted = app.status === 'accepted';
-        if (shouldUseSupabaseEvents() && hasSupabaseData()) {
+        if (shouldUseSupabaseEvents()) {
+          if (!ensureSupabaseEventsAvailable()) return;
           (async () => {
             try {
               const { error } = await window.sb
@@ -4519,7 +4532,8 @@
         return;
       }
 
-      if (shouldUseSupabaseEvents() && hasSupabaseData()) {
+      if (shouldUseSupabaseEvents()) {
+        if (!ensureSupabaseEventsAvailable()) return;
         (async () => {
           try {
             if (decision === 'accepted' && sh) {
@@ -4570,7 +4584,8 @@
           ? 'Approved by Super Admin.'
           : 'Rejected during review.';
 
-      if (shouldUseSupabaseEvents() && hasSupabaseData()) {
+      if (shouldUseSupabaseEvents()) {
+        if (!ensureSupabaseEventsAvailable()) return;
         (async () => {
           try {
             const { error } = await window.sb
